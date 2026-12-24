@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radial label layout · Interactive example</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f4;color:#132d37;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1170px;margin:auto;padding:28px 24px 50px}header,footer,.bar,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header,footer{font:600 13px/1.5 ui-monospace,monospace}header{border-bottom:1px solid #ccd6d4;padding-bottom:20px}a{color:#096657;text-underline-offset:4px}
+h1{font-size:clamp(28px,4.5vw,53px);line-height:1.1;letter-spacing:-.048em;margin:32px 0 12px}p{margin:0 0 20px;color:#485e67}
+.bar{padding:18px 0 24px;align-items:flex-start}label{display:grid;gap:6px;min-width:150px;flex:1;font-weight:600;font-size:14px}
+input{accent-color:#007766;width:100%;margin:0;min-height:35px}button,select{background:white;border:1px solid #afbfbc;border-radius:7px;font:inherit;color:#163944;padding:8px 11px;cursor:pointer}
+button:hover{border-color:#007766;color:#007766}output{font:600 13px ui-monospace,monospace;color:#006b59}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:16px}section{background:white;min-width:0;border:1px solid #d8e0df;border-radius:15px;overflow:hidden}
+section .row{padding:20px 22px 0;font-size:14px}section svg{display:block;width:100%;height:auto}section+section{background:#103443;color:#e4fdf8;border-color:#103443}
+aside{padding:18px 0;border-bottom:1px solid #ccd6d4;margin-bottom:19px;font-size:14px}details{margin-bottom:32px}summary{cursor:pointer;color:#096657;font-weight:600}
+pre{padding:17px;background:#e6eeeb;font-size:13px;overflow:auto;border-radius:8px}footer{color:#47616c}button{font-size:13px}
+@media(max-width:760px){.plots{grid-template-columns:1fr}main{padding:17px 13px}.bar{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{min-width:0}select{min-width:0;width:100%}header{font-size:11px}section .row{font-size:12px;padding:15px 16px 0}}
+</style>
+</head>
+<body>
+<main>
+<header><span>takumi-dev / radial_label_layout</span><a href="https://github.com/takumi-dev/radial-label-layout">GitHub ↗</a></header>
+<h1>Give every label room.</h1>
+<p>Arrange callouts around a circle. Change the density, then pin a label to keep it visible when space runs out.</p>
+<div class="bar">
+<label>Example<select id="preset"><option value="sky">Star dial</option><option value="clock">24-hour clock</option><option value="meter">Gauge</option></select></label>
+<label><span class="row">Labels <output id="qty"></output></span><input id="count" type="range" min="4" max="24" value="16"></label>
+<label><span class="row">Text size <output id="sizeText"></output></span><input id="size" type="range" min="12" max="32" value="17"></label>
+<label><span class="row">Row gap <output id="gapText"></output></span><input id="gap" type="range" min="0" max="18" value="5"></label>
+<label>Priority<select id="pin" aria-label="Priority label"></select></label>
+</div>
+<div class="plots">
+<section><div class="row"><b>Original positions</b><span id="beforeStat"></span></div><svg role="img" aria-label="Unadjusted callouts" id="before" viewBox="0 0 520 400"></svg></section>
+<section><div class="row"><b>Radial label layout</b><span id="afterStat"></span></div><svg role="img" aria-label="Collision-aware callouts" id="after" viewBox="0 0 520 400"></svg></section>
+</div>
+<aside id="status" aria-live="polite"></aside>
+<div class="row"><button id="reset">Reset settings</button><button id="stress">Try a crowded dial</button></div>
+<details><summary>Show Flutter code</summary><pre id="sample"></pre></details>
+<footer><span>Flutter · MIT · Dart geometry running in your browser</span><a href="https://github.com/takumi-dev/radial-label-layout/tree/main/example">Flutter example ↗</a></footer>
+</main>
+<!-- SDK-LICENSE -->
+<script>/* DART-SOLVER */</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const stars='Vega Altair Rigel Deneb Sirius Capella Polaris Mizar Spica Castor Alcor Pollux Mira Antares Izar Algol Maia Atlas Alkaid Diphda Regulus Kochab Mirach Procyon'.split(' ');
+const point=(a,r)=>[260+r*Math.cos(a*Math.PI/180),200+r*Math.sin(a*Math.PI/180)];
+const ctx=document.createElement('canvas').getContext('2d');
+function plot(id,items,solved,r,fs,chosen){
+ const fg=solved?'#eefffb':'#1d414b',accent=solved?'#68e5bf':'#ab4b2c',line=solved?'#7bb4bd':'#bdc8cc';
+ let html='<circle cx="260" cy="200" r="'+r+'" stroke="'+line+'" fill="none"/>';
+ for(let j=0;j<60;j++){
+  const p=point(j*6,r-10),q=point(j*6,r-(j%5===0?23:16));
+  html+='<path fill="none" stroke="'+line+'" d="M'+p+' L'+q+'"/>';
+ }
+ let texts='';
+ for(const t of items){
+   const a=point(t.a,r),v=solved?t.placed:t.raw;
+   const high=t.i===chosen;
+   const color=high?'#ef9c35':fg;
+   if(typeof v!=='string'){
+    html+='<polyline stroke-width="1.3" fill="none" stroke="'+(high?color:line)+'" points="'+v.slice(2).join(' ')+'"/>';
+    texts+='<text font-size="'+fs+'" fill="'+color+'" x="'+v[0]+'" y="'+(v[1]+t.h/2)+'" dominant-baseline="central">'+t.name+'</text>';
+   }
+   html+='<circle cx="'+a[0]+'" cy="'+a[1]+'" r="'+(high?5:3.6)+'" fill="'+(high?color:accent)+'"/>';
+ }
+ const n=items.filter(t=>!solved||typeof t.placed!=='string').length;
+ el(id).innerHTML=html+'<g fill="'+fg+'" text-anchor="middle"><text x="260" y="203" font-size="38" font-weight="600">'+n+'</text><text x="260" y="227" font-size="12" letter-spacing="2">LABELS</text></g>'+texts;
+}
+function draw(){
+ const n=+el('count').value, fs=+el('size').value, gap=+el('gap').value,p=el('preset').value,r=100,h=Math.ceil(fs*1.24);
+ el('qty').textContent=n;el('gapText').textContent=gap+' px';el('sizeText').textContent=fs+' px';
+ ctx.font=fs+'px system-ui,sans-serif';
+ const data=Array.from({length:n},(_,i)=>{
+   const a=p==='clock'?i*15-90:p==='meter'?135+i*270/(n-1):(i%2?1:-1)*(12+i*7.3);
+   const name=p==='clock'?String(i).padStart(2,'0')+':00':p==='meter'?Math.round(100*i/(n-1))+'%':stars[i];
+   const w=Math.ceil(ctx.measureText(name).width),[x,y]=point(a,r),s=Math.abs(x-260)<1e-8?(y<200?1:-1):(x>260?1:-1);
+   return {a,i,name,w,h,s,raw:[260+s*(r+32)-(s<0?w:0),y-h/2,x,y,260+s*r,y,260+s*(r+26),y]};
+ });
+ const pin=el('pin'),prev=pin.value||'-1';
+ if(pin.dataset.type!==p+n){
+   pin.innerHTML='<option value="-1">None</option>'+data.map(t=>'<option value="'+t.i+'">'+t.name+'</option>').join('');
+   pin.value=+prev<n?prev:'-1';pin.dataset.type=p+n;
+ }
+ const chosen=+pin.value, result=solveRadial(data.map(t=>t.a),data.map(t=>t.w),h,gap,r,chosen);
+ data.forEach((t,i)=>{t.placed=result[i]});
+ const lost=data.filter(t=>typeof t.placed==='string');
+ const pairs=data.reduce((s,t,i)=>s+data.slice(i+1).filter(o=>o.s===t.s&&Math.abs(o.raw[1]-t.raw[1])<h).length,0);
+ el('beforeStat').textContent=pairs+' overlapping pairs';
+ el('afterStat').textContent=(n-lost.length)+' of '+n+' placed';
+ el('status').textContent=lost.length?'Hidden · '+lost.map(t=>t.name+' ('+(t.placed==='tooWide'?'too wide':'no vertical space')+')').join(', '):'Every label fits. Increase text size or row gap to see how overflow works.';
+ plot('before',data,false,r,fs,chosen);plot('after',data,true,r,fs,chosen);
+ el('sample').textContent="const SizedBox(\n  width: 520, height: 400,\n  child: RadialLabels<String>(\n    radius: 100, padding: 14, gap: "+gap+",\n    leaderLength: 26, labelGap: 6,\n    style: TextStyle(fontSize: "+fs+", height: 1.24),\n    labels: [\n"+data.map(t=>"      RadialLabel.degrees('"+t.name+"', "+Number(t.a.toFixed(4))+(t.i===chosen?', priority: 1':'')+"),").join('\n')+"\n    ],\n    child: DecoratedBox(decoration: BoxDecoration(\n      color: Color(0xff15374c), shape: BoxShape.circle,\n    )),\n  ),\n)";
+}
+for(const k of ['count','size','gap','preset','pin'])el(k).oninput=draw;
+el('reset').onclick=()=>{el('preset').value='sky';el('count').value=16;el('size').value=17;el('gap').value=5;el('pin').value='-1';draw()};
+el('stress').onclick=()=>{el('preset').value='sky';el('count').value=24;el('size').value=24;el('gap').value=12;el('pin').value='-1';draw()};
+draw();
+</script>
+</body>
+</html>

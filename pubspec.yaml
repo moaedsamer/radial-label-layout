@@ -1,0 +1,19 @@
+name: radial_label_layout
+description: Place text around a dial or circular chart in Flutter with collision handling, priorities, leader lines and explicit overflow reasons.
+version: 0.1.0
+repository: https://github.com/takumi-dev/radial-label-layout
+issue_tracker: https://github.com/takumi-dev/radial-label-layout/issues
+topics:
+  - visualization
+  - labels
+  - charts
+  - layout
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+  flutter: '>=3.24.0'
+dependencies:
+  flutter:
+    sdk: flutter
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

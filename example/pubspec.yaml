@@ -1,0 +1,11 @@
+name: radial_label_layout_example
+publish_to: none
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  radial_label_layout:
+    path: ..
+flutter:
+  uses-material-design: true
